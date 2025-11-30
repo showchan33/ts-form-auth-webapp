@@ -16,7 +16,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      maxAge: 60 * 60 * 1000, // 1時間
+      maxAge: (process.env.SESSION_MAX_AGE_SECOND ? parseInt(process.env.SESSION_MAX_AGE_SECOND, 10) : 60 * 60) * 1000,
     },
   })
 );
@@ -44,17 +44,19 @@ function requireAuth(
 app.get("/", (req, res) => {
   res.send(`
     <h1>Public Page</h1>
-    <p><a href="/login">Login</a></p>
-    <p><a href="/welcome">Welcome (protected)</a></p>
-    <p><a href="/secret">Secret (protected)</a></p>
+    <p><a href="login">Login</a></p>
+    <p><a href="welcome">Welcome (protected)</a></p>
   `);
 });
 
 // Public: /login GET
 app.get("/login", (req, res) => {
+  const redirectParamName = process.env.AUTH_REDIRECT_PARAM || 'rd';
+  const redirectUrl = req.query[redirectParamName] || "";
   res.send(`
     <h1>Login</h1>
-    <form method="POST" action="/login">
+    <form method="POST" action="./login">
+      <input type="hidden" name="redirectUrl" value="${redirectUrl}" />
       <label>User ID: </label>
       <input type="text" name="userid" /><br />
       <label>Password: </label>
@@ -66,12 +68,16 @@ app.get("/login", (req, res) => {
 
 // Public: /login POST
 app.post("/login", (req, res) => {
-  const { userid, password } = req.body;
+  const { userid, password, redirectUrl } = req.body;
 
   // ここは本来 DB チェック
   if (userid === "user1" && password === "pass1") {
     req.session.user = { id: userid };
-    res.redirect("/welcome");
+    if (redirectUrl) {
+      res.redirect(redirectUrl as string);
+    } else {
+      res.redirect("./welcome");
+    }
   } else {
     res.status(401).send("Login failed");
   }
@@ -80,7 +86,7 @@ app.post("/login", (req, res) => {
 // Public: /logout
 app.get("/logout", (req, res) => {
   req.session.destroy(() => {
-    res.redirect("/");
+    res.redirect(".");
   });
 });
 
@@ -89,8 +95,7 @@ app.get("/welcome", requireAuth, (req, res) => {
   res.send(`
     <h1>Welcome!</h1>
     <p>User ID: ${req.session.user?.id}</p>
-    <p><a href="/secret">Go to secret page</a></p>
-    <p><a href="/logout">Logout</a></p>
+    <p><a href="logout">Logout</a></p>
   `);
 });
 
