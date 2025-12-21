@@ -42,7 +42,7 @@
 
 1. Docker Composeを使用してアプリケーションをビルドし、起動します。
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
 
 アプリケーションは通常、`http://localhost:3000`で利用可能です。

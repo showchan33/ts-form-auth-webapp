@@ -1,7 +1,7 @@
 # ==========================
 # 1. Build Stage
 # ==========================
-FROM node:23-slim AS builder
+FROM node:24-slim AS builder
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN yarn tsc
 # ==========================
 # 2. Production Stage
 # ==========================
-FROM node:23-slim AS production
+FROM node:24-slim AS production
 
 WORKDIR /app
 
